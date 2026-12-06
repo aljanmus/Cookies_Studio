@@ -1,64 +1,63 @@
 package ca.sheridancollege.aljanmus;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
+import static org.hamcrest.Matchers.endsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.ui.ExtendedModelMap;
-import org.springframework.ui.Model;
-
-import ca.sheridancollege.aljanmus.beans.Promotion;
-import ca.sheridancollege.aljanmus.controllers.MainController;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(properties =
-        "spring.datasource.url=jdbc:h2:mem:controller-tests;DB_CLOSE_DELAY=-1")
-public class MainControllerTests {
+        "spring.datasource.url=jdbc:h2:mem:access-tests;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
+public class SecurityAccessTests {
 
     @Autowired
-    private MainController controller;
+    private MockMvc mockMvc;
 
     @Test
-    void testLoginPage() {
-        assertEquals("login", controller.login());
+    void testLoginPagePublic() throws Exception {
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isOk());
     }
 
     @Test
-    void testAdminPage() {
-        assertEquals("admin", controller.admin(new ExtendedModelMap()));
+    void testAdminWithoutLogin() throws Exception {
+        mockMvc.perform(get("/admin"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", endsWith("/login")));
     }
 
     @Test
-    void testEmployeePage() {
-        assertEquals("employee", controller.employee());
+    @WithMockUser(roles = "ADMIN")
+    void testAdminAccess() throws Exception {
+        mockMvc.perform(get("/admin"))
+                .andExpect(status().isOk());
     }
 
     @Test
-    void testCustomerPage() {
-        assertEquals("customer", controller.customer(new ExtendedModelMap()));
+    @WithMockUser(roles = "CUSTOMER")
+    void testCustomerAccess() throws Exception {
+        mockMvc.perform(get("/customer"))
+                .andExpect(status().isOk());
     }
 
     @Test
-    void testCustomerPromotions() {
-        Model model = new ExtendedModelMap();
-        controller.customer(model);
+    @WithMockUser(roles = "EMPLOYEE")
+    void testEmployeeAccess() throws Exception {
+        mockMvc.perform(get("/employee"))
+                .andExpect(status().isOk());
+    }
 
-        List<?> promotions = assertInstanceOf(
-                List.class, model.getAttribute("promotions"));
-
-        Map<String, String> titlesAndImages = promotions.stream()
-                .map(item -> assertInstanceOf(Promotion.class, item))
-                .collect(Collectors.toMap(Promotion::getTitle, Promotion::getImage));
-
-        assertEquals(Map.of(
-                "20% off Chocolate Chip Cookies", "chocolate.jpeg",
-                "Buy 12 cookies, get 2 free", "dozen.jpeg",
-                "Free delivery on orders over $30", "delivery.jpeg"
-        ), titlesAndImages);
+    @Test
+    @WithMockUser(roles = "CUSTOMER")
+    void testCustomerCannotAccessAdmin() throws Exception {
+        mockMvc.perform(get("/admin"))
+                .andExpect(status().isForbidden());
     }
 }

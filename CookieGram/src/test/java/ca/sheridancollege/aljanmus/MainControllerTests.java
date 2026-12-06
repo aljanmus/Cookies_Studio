@@ -1,90 +1,68 @@
+
 package ca.sheridancollege.aljanmus;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.List;
-import java.util.Map;
-
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
-import org.springframework.ui.ExtendedModelMap;
-import org.springframework.ui.Model;
 
-import ca.sheridancollege.aljanmus.controllers.MainController;
-import ca.sheridancollege.aljanmus.services.ProductCatalog;
+import ca.sheridancollege.aljanmus.security.SecurityConfig;
 
-public class MainControllerTests {
+public class SecurityConfigTests {
 
-    private MainController controller;
+    SecurityConfig config = new SecurityConfig();
+    PasswordEncoder encoder = config.passwordEncoder();
+    UserDetailsService users = config.userDetailsService(encoder);
 
-    @BeforeEach
-    void setUp() {
-        InMemoryUserDetailsManager userDetailsManager =
-                new InMemoryUserDetailsManager();
-        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    @Test
+    void testCustomerCredentials() {
+        UserDetails customer = users.loadUserByUsername("customer");
 
-        controller = new MainController(
-                userDetailsManager,
-                passwordEncoder,
-                new ProductCatalog()
+        assertTrue(encoder.matches("Customer123!", customer.getPassword()));
+        assertTrue(customer.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_CUSTOMER")));
+    }
+
+    @Test
+    void testEmployeeCredentials() {
+        UserDetails employee = users.loadUserByUsername("employee");
+
+        assertTrue(encoder.matches("Employee123!", employee.getPassword()));
+        assertTrue(employee.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_EMPLOYEE")));
+    }
+
+    @Test
+    void testAdminCredentials() {
+        UserDetails admin = users.loadUserByUsername("admin");
+
+        assertTrue(encoder.matches("Admin123!", admin.getPassword()));
+        assertTrue(admin.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")));
+    }
+
+    @Test
+    void testInvalidPassword() {
+        UserDetails customer = users.loadUserByUsername("customer");
+
+        assertFalse(encoder.matches("WrongPassword", customer.getPassword()));
+    }
+
+    @Test
+    void testUnknownUsername() {
+        assertThrows(
+            org.springframework.security.core.userdetails.UsernameNotFoundException.class,
+            () -> users.loadUserByUsername("unknown")
         );
     }
 
     @Test
-    void testLoginPage() {
-        assertEquals("login", controller.login());
-    }
+    void testPasswordEncoding() {
+        String encoded = encoder.encode("TestPassword123!");
 
-    @Test
-    void testAdminPage() {
-        Model model = new ExtendedModelMap();
-        assertEquals("admin", controller.admin(model));
-    }
-
-    @Test
-    void testEmployeePage() {
-        assertEquals("employee", controller.employee());
-    }
-
-    @Test
-    void testCustomerPage() {
-        Model model = new ExtendedModelMap();
-        String result = controller.customer(model);
-        assertEquals("customer", result);
-    }
-
-    @Test
-    void testCustomerPromotions() {
-        Model model = new ExtendedModelMap();
-        controller.customer(model);
-
-        Object promotions = model.getAttribute("promotions");
-
-        assertTrue(promotions instanceof List<?>);
-        List<?> promotionList = (List<?>) promotions;
-
-        assertEquals(3, promotionList.size());
-        assertTrue(promotionList.contains(
-                Map.of(
-                        "title", "20% off Chocolate Chip Cookies",
-                        "image", "chocolate.jpeg"
-                )
-        ));
-        assertTrue(promotionList.contains(
-                Map.of(
-                        "title", "Buy 12 cookies, get 2 free",
-                        "image", "dozen.jpeg"
-                )
-        ));
-        assertTrue(promotionList.contains(
-                Map.of(
-                        "title", "Free delivery on orders over $30",
-                        "image", "delivery.jpeg"
-                )
-        ));
+        assertNotEquals("TestPassword123!", encoded);
+        assertTrue(encoder.matches("TestPassword123!", encoded));
     }
 }

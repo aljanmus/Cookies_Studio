@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 @SpringBootTest(properties =
         "spring.datasource.url=jdbc:h2:mem:access-tests;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
-public class SecurityAccessTests {
+public class MainControllerTests  {
 
     @Autowired
     private MockMvc mockMvc;

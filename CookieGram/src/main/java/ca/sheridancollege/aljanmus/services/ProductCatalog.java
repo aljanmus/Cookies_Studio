@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
+import ca.sheridancollege.aljanmus.beans.Product;
 import ca.sheridancollege.aljanmus.repositories.ProductRepository;
 
 @Component

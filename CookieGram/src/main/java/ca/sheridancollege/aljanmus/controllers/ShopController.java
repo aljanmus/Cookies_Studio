@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import ca.sheridancollege.aljanmus.beans.Product;
 import ca.sheridancollege.aljanmus.beans.ShopOrder;
 import ca.sheridancollege.aljanmus.models.Cart;
 import ca.sheridancollege.aljanmus.models.CartItem;

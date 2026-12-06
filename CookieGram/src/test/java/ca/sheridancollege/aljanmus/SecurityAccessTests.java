@@ -1,22 +1,20 @@
 package ca.sheridancollege.aljanmus;
 
+import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
-import ca.sheridancollege.aljanmus.controllers.MainController;
-import ca.sheridancollege.aljanmus.security.SecurityConfig;
-import ca.sheridancollege.aljanmus.services.ProductCatalog;
-
-@WebMvcTest(MainController.class)
-@Import({SecurityConfig.class, ProductCatalog.class})
+@SpringBootTest(properties =
+        "spring.datasource.url=jdbc:h2:mem:access-tests;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
 public class SecurityAccessTests {
 
     @Autowired
@@ -24,42 +22,37 @@ public class SecurityAccessTests {
 
     @Test
     void testLoginPagePublic() throws Exception {
-        mockMvc.perform(get("/login"))
-               .andExpect(status().isOk());
+        mockMvc.perform(get("/login")).andExpect(status().isOk());
     }
 
     @Test
     void testAdminWithoutLogin() throws Exception {
         mockMvc.perform(get("/admin"))
-               .andExpect(status().is3xxRedirection())
-               .andExpect(redirectedUrl("/login"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", endsWith("/login")));
     }
 
     @Test
     @WithMockUser(roles = "ADMIN")
     void testAdminAccess() throws Exception {
-        mockMvc.perform(get("/admin"))
-               .andExpect(status().isOk());
+        mockMvc.perform(get("/admin")).andExpect(status().isOk());
     }
 
     @Test
     @WithMockUser(roles = "CUSTOMER")
     void testCustomerAccess() throws Exception {
-        mockMvc.perform(get("/customer"))
-               .andExpect(status().isOk());
+        mockMvc.perform(get("/customer")).andExpect(status().isOk());
     }
 
     @Test
     @WithMockUser(roles = "EMPLOYEE")
     void testEmployeeAccess() throws Exception {
-        mockMvc.perform(get("/employee"))
-               .andExpect(status().isOk());
+        mockMvc.perform(get("/employee")).andExpect(status().isOk());
     }
 
     @Test
     @WithMockUser(roles = "CUSTOMER")
     void testCustomerCannotAccessAdmin() throws Exception {
-        mockMvc.perform(get("/admin"))
-               .andExpect(status().isForbidden());
+        mockMvc.perform(get("/admin")).andExpect(status().isForbidden());
     }
 }

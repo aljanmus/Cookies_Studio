@@ -15,7 +15,7 @@ import org.springframework.ui.ExtendedModelMap;
 import org.springframework.ui.Model;
 
 import ca.sheridancollege.aljanmus.controllers.MainController;
-import ca.sheridancollege.aljanmus.controllers.ProductCatalog;
+import ca.sheridancollege.aljanmus.services.ProductCatalog;
 
 public class MainControllerTests {
 

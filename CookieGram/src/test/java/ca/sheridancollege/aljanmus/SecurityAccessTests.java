@@ -12,8 +12,8 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import ca.sheridancollege.aljanmus.controllers.MainController;
-import ca.sheridancollege.aljanmus.controllers.ProductCatalog;
 import ca.sheridancollege.aljanmus.security.SecurityConfig;
+import ca.sheridancollege.aljanmus.services.ProductCatalog;
 
 @WebMvcTest(MainController.class)
 @Import({SecurityConfig.class, ProductCatalog.class})

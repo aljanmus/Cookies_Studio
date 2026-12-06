@@ -1,5 +1,5 @@
 
-package ca.sheridancollege.aljanmus.controllers;
+package ca.sheridancollege.aljanmus.models;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

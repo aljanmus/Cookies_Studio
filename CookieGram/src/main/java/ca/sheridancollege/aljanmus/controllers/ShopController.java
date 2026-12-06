@@ -7,9 +7,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +17,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import ca.sheridancollege.aljanmus.beans.ShopOrder;
+import ca.sheridancollege.aljanmus.models.Cart;
+import ca.sheridancollege.aljanmus.models.CartItem;
+import ca.sheridancollege.aljanmus.repositories.ShopOrderRepository;
+import ca.sheridancollege.aljanmus.services.ProductCatalog;
 import jakarta.servlet.http.HttpServletRequest;
 
 /*
@@ -31,18 +36,21 @@ public class ShopController {
     // The visitor's cart (one per session)
     private final Cart cart;
 
-    /*
-     * Stores all placed orders (customers and guests).
-     * This list resets when the application restarts.
-     */
-    private final List<Map<String, Object>> orders =
-            new CopyOnWriteArrayList<>();
+    // All placed orders (customers and guests) are stored in H2
+    private final ShopOrderRepository orderRepository;
 
     private final ProductCatalog productCatalog;
 
-    public ShopController(Cart cart, ProductCatalog productCatalog) {
+    public ShopController(Cart cart, ProductCatalog productCatalog,
+                          ShopOrderRepository orderRepository) {
         this.cart = cart;
         this.productCatalog = productCatalog;
+        this.orderRepository = orderRepository;
+    }
+
+    // Orders from the database, oldest first
+    private List<ShopOrder> loadOrders() {
+        return orderRepository.findAll(Sort.by("id"));
     }
 
     // Product list page (open to everyone)
@@ -230,7 +238,7 @@ public class ShopController {
     @GetMapping("/employee/orders")
     public String viewEmployeeOrders(Model model) {
 
-        model.addAttribute("orders", orders);
+        model.addAttribute("orders", loadOrders());
 
         return "employee-orders";
     }
@@ -244,6 +252,8 @@ public class ShopController {
 
         List<String> validStatuses =
                 List.of("Pending", "Preparing", "Ready", "Completed");
+
+        List<ShopOrder> orders = loadOrders();
 
         if (orderIndex < 0 || orderIndex >= orders.size()) {
 
@@ -261,7 +271,9 @@ public class ShopController {
             return "redirect:/employee/orders";
         }
 
-        orders.get(orderIndex).put("status", status);
+        ShopOrder order = orders.get(orderIndex);
+        order.setStatus(status);
+        orderRepository.save(order);
 
         redirectAttributes.addFlashAttribute(
                 "success", "Order status updated successfully.");
@@ -331,19 +343,10 @@ public class ShopController {
                         + item.getProduct().getName())
                 .collect(Collectors.joining(", "));
 
-        // Save the order with an initial status and special instructions
-        Map<String, Object> order = new LinkedHashMap<>();
-
-        order.put("type", orderType);
-        order.put("name", name);
-        order.put("email", email);
-        order.put("address", address);
-        order.put("items", itemSummary);
-        order.put("total", total);
-        order.put("status", "Pending");
-        order.put("specialInstructions", specialInstructions);
-
-        orders.add(order);
+        // Save the order in H2 with an initial status of Pending
+        orderRepository.save(new ShopOrder(
+                orderType, name, email, address,
+                itemSummary, total, specialInstructions));
 
         cart.clear();
 
@@ -406,7 +409,7 @@ public class ShopController {
                 .findFirst()
                 .orElse(null);
     }
-    
+
 
     // View the details of one customer order
     @GetMapping("/employee/orders/details")
@@ -414,6 +417,8 @@ public class ShopController {
             @RequestParam int orderIndex,
             Model model,
             RedirectAttributes redirectAttributes) {
+
+        List<ShopOrder> orders = loadOrders();
 
         if (orderIndex < 0 || orderIndex >= orders.size()) {
 
@@ -429,6 +434,3 @@ public class ShopController {
     }
 
 }
-
-
-

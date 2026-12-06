@@ -1,68 +1,64 @@
-
 package ca.sheridancollege.aljanmus;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.ui.ExtendedModelMap;
+import org.springframework.ui.Model;
 
-import ca.sheridancollege.aljanmus.security.SecurityConfig;
+import ca.sheridancollege.aljanmus.beans.Promotion;
+import ca.sheridancollege.aljanmus.controllers.MainController;
 
-public class SecurityConfigTests {
+@SpringBootTest(properties =
+        "spring.datasource.url=jdbc:h2:mem:controller-tests;DB_CLOSE_DELAY=-1")
+public class MainControllerTests {
 
-    SecurityConfig config = new SecurityConfig();
-    PasswordEncoder encoder = config.passwordEncoder();
-    UserDetailsService users = config.userDetailsService(encoder);
+    @Autowired
+    private MainController controller;
 
     @Test
-    void testCustomerCredentials() {
-        UserDetails customer = users.loadUserByUsername("customer");
-
-        assertTrue(encoder.matches("Customer123!", customer.getPassword()));
-        assertTrue(customer.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_CUSTOMER")));
+    void testLoginPage() {
+        assertEquals("login", controller.login());
     }
 
     @Test
-    void testEmployeeCredentials() {
-        UserDetails employee = users.loadUserByUsername("employee");
-
-        assertTrue(encoder.matches("Employee123!", employee.getPassword()));
-        assertTrue(employee.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_EMPLOYEE")));
+    void testAdminPage() {
+        assertEquals("admin", controller.admin(new ExtendedModelMap()));
     }
 
     @Test
-    void testAdminCredentials() {
-        UserDetails admin = users.loadUserByUsername("admin");
-
-        assertTrue(encoder.matches("Admin123!", admin.getPassword()));
-        assertTrue(admin.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")));
+    void testEmployeePage() {
+        assertEquals("employee", controller.employee());
     }
 
     @Test
-    void testInvalidPassword() {
-        UserDetails customer = users.loadUserByUsername("customer");
-
-        assertFalse(encoder.matches("WrongPassword", customer.getPassword()));
+    void testCustomerPage() {
+        assertEquals("customer", controller.customer(new ExtendedModelMap()));
     }
 
     @Test
-    void testUnknownUsername() {
-        assertThrows(
-            org.springframework.security.core.userdetails.UsernameNotFoundException.class,
-            () -> users.loadUserByUsername("unknown")
-        );
-    }
+    void testCustomerPromotions() {
+        Model model = new ExtendedModelMap();
+        controller.customer(model);
 
-    @Test
-    void testPasswordEncoding() {
-        String encoded = encoder.encode("TestPassword123!");
+        List<?> promotions = assertInstanceOf(
+                List.class, model.getAttribute("promotions"));
 
-        assertNotEquals("TestPassword123!", encoded);
-        assertTrue(encoder.matches("TestPassword123!", encoded));
+        Map<String, String> titlesAndImages = promotions.stream()
+                .map(item -> assertInstanceOf(Promotion.class, item))
+                .collect(Collectors.toMap(Promotion::getTitle, Promotion::getImage));
+
+        assertEquals(Map.of(
+                "20% off Chocolate Chip Cookies", "chocolate.jpeg",
+                "Buy 12 cookies, get 2 free", "dozen.jpeg",
+                "Free delivery on orders over $30", "delivery.jpeg"
+        ), titlesAndImages);
     }
 }

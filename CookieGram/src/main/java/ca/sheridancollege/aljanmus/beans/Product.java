@@ -1,4 +1,4 @@
-package ca.sheridancollege.aljanmus.controllers;
+package ca.sheridancollege.aljanmus.beans;
 
 import java.math.BigDecimal;
 

@@ -2,8 +2,9 @@ package ca.sheridancollege.aljanmus.repositories;
 
 
 
-import ca.sheridancollege.aljanmus.controllers.Product;
 import org.springframework.data.jpa.repository.JpaRepository;
+
+import ca.sheridancollege.aljanmus.beans.Product;
 
 public interface ProductRepository extends JpaRepository<Product, String> {
 }

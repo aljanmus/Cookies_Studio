@@ -1,5 +1,6 @@
 package ca.sheridancollege.aljanmus.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,21 +15,24 @@ public class AccountInitializer {
 
     @Bean
     CommandLineRunner seedAccounts(AccountRepository repository,
-                                   PasswordEncoder encoder) {
+                                   PasswordEncoder encoder,
+                                   @Value("${cookiegram.seed.admin-password:Admin123!}") String adminPassword,
+                                   @Value("${cookiegram.seed.employee-password:Employee123!}") String employeePassword,
+                                   @Value("${cookiegram.seed.customer-password:Customer123!}") String customerPassword) {
         return args -> {
             seed(repository, encoder, "admin", "Admin",
-                    "Admin123!", Account.ADMIN);
+                    adminPassword, Account.ADMIN);
             seed(repository, encoder, "employee", "Employee",
-                    "Employee123!", Account.EMPLOYEE);
+                    employeePassword, Account.EMPLOYEE);
             seed(repository, encoder, "customer", "Customer",
-                    "Customer123!", Account.CUSTOMER);
+                    customerPassword, Account.CUSTOMER);
         };
     }
 
     private void seed(AccountRepository repository, PasswordEncoder encoder,
                       String username, String name,
                       String password, String role) {
-        if (!repository.existsByUsernameIgnoreCase(username)) {
+        if (!password.isBlank() && !repository.existsByUsernameIgnoreCase(username)) {
             repository.save(new Account(
                     username, name, encoder.encode(password), role));
         }

@@ -10,7 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/* An order placed by a customer or a guest (stored in H2). */
+/* An order placed by a customer or a guest. */
 @Entity
 @Table(name = "shop_orders")
 public class ShopOrder {
@@ -47,13 +47,21 @@ public class ShopOrder {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    private String orderNumber;
+    private String customerUsername;
+    private String fulfillment;
+    private String deliveryDate;
+    private String trackingNumber;
+
     protected ShopOrder() {
         // Required by JPA.
     }
 
     public ShopOrder(String type, String name, String email, String address,
                      String items, BigDecimal total,
-                     String specialInstructions) {
+                     String specialInstructions, String orderNumber,
+                     String customerUsername, String fulfillment, String deliveryDate,
+                     String trackingNumber) {
         this.type = type;
         this.name = name;
         this.email = email;
@@ -62,6 +70,11 @@ public class ShopOrder {
         this.total = total;
         this.status = "Pending";
         this.specialInstructions = specialInstructions;
+        this.orderNumber = orderNumber;
+        this.customerUsername = customerUsername;
+        this.fulfillment = fulfillment;
+        this.deliveryDate = deliveryDate;
+        this.trackingNumber = trackingNumber;
         this.createdAt = LocalDateTime.now();
     }
 
@@ -107,5 +120,33 @@ public class ShopOrder {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+    // Order forms use orderIndex for the persistent order ID.
+    public Long getOrderIndex() {
+        return id;
+    }
+
+    public String getOrderDate() {
+        return createdAt.toLocalDate().toString();
+    }
+
+    public String getOrderNumber() {
+        return orderNumber;
+    }
+
+    public String getCustomerUsername() {
+        return customerUsername;
+    }
+
+    public String getFulfillment() {
+        return fulfillment;
+    }
+
+    public String getDeliveryDate() {
+        return deliveryDate;
+    }
+
+    public String getTrackingNumber() {
+        return trackingNumber;
     }
 }

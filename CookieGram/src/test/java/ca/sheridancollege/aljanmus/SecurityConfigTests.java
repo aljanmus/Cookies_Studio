@@ -1,68 +1,69 @@
-
 package ca.sheridancollege.aljanmus;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import ca.sheridancollege.aljanmus.security.SecurityConfig;
-
+@SpringBootTest(properties =
+        "spring.datasource.url=jdbc:h2:mem:security-tests;DB_CLOSE_DELAY=-1")
 public class SecurityConfigTests {
 
-    SecurityConfig config = new SecurityConfig();
-    PasswordEncoder encoder = config.passwordEncoder();
-    UserDetailsService users = config.userDetailsService(encoder);
+    @Autowired
+    private PasswordEncoder encoder;
+
+    @Autowired
+    private UserDetailsService users;
 
     @Test
     void testCustomerCredentials() {
-        UserDetails customer = users.loadUserByUsername("customer");
-
-        assertTrue(encoder.matches("Customer123!", customer.getPassword()));
-        assertTrue(customer.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_CUSTOMER")));
+        assertCredentials("customer", "Customer123!", "ROLE_CUSTOMER");
     }
 
     @Test
     void testEmployeeCredentials() {
-        UserDetails employee = users.loadUserByUsername("employee");
-
-        assertTrue(encoder.matches("Employee123!", employee.getPassword()));
-        assertTrue(employee.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_EMPLOYEE")));
+        assertCredentials("employee", "Employee123!", "ROLE_EMPLOYEE");
     }
 
     @Test
     void testAdminCredentials() {
-        UserDetails admin = users.loadUserByUsername("admin");
-
-        assertTrue(encoder.matches("Admin123!", admin.getPassword()));
-        assertTrue(admin.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")));
+        assertCredentials("admin", "Admin123!", "ROLE_ADMIN");
     }
 
     @Test
     void testInvalidPassword() {
         UserDetails customer = users.loadUserByUsername("customer");
-
         assertFalse(encoder.matches("WrongPassword", customer.getPassword()));
     }
 
     @Test
     void testUnknownUsername() {
-        assertThrows(
-            org.springframework.security.core.userdetails.UsernameNotFoundException.class,
-            () -> users.loadUserByUsername("unknown")
-        );
+        assertThrows(UsernameNotFoundException.class,
+                () -> users.loadUserByUsername("unknown"));
     }
 
     @Test
     void testPasswordEncoding() {
-        String encoded = encoder.encode("TestPassword123!");
+        String password = "TestPassword123!";
+        String encoded = encoder.encode(password);
 
-        assertNotEquals("TestPassword123!", encoded);
-        assertTrue(encoder.matches("TestPassword123!", encoded));
+        assertNotEquals(password, encoded);
+        assertTrue(encoder.matches(password, encoded));
+    }
+
+    private void assertCredentials(String username, String password, String role) {
+        UserDetails user = users.loadUserByUsername(username);
+
+        assertTrue(encoder.matches(password, user.getPassword()));
+        assertTrue(user.getAuthorities().stream()
+                .anyMatch(authority -> role.equals(authority.getAuthority())));
     }
 }

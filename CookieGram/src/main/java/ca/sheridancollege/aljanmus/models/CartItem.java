@@ -1,6 +1,8 @@
-package ca.sheridancollege.aljanmus.controllers;
+package ca.sheridancollege.aljanmus.models;
 
 import java.math.BigDecimal;
+
+import ca.sheridancollege.aljanmus.beans.Product;
 
 /*
  * One line in the cart: a product and how many the visitor wants.

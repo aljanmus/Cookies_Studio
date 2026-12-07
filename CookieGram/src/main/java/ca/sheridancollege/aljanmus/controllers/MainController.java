@@ -4,11 +4,9 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 
-import org.springframework.security.core.userdetails.User;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,25 +14,27 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import ca.sheridancollege.aljanmus.beans.Account;
+import ca.sheridancollege.aljanmus.beans.ContactMessage;
+import ca.sheridancollege.aljanmus.beans.Promotion;
+import ca.sheridancollege.aljanmus.repositories.AccountRepository;
+import ca.sheridancollege.aljanmus.repositories.ContactMessageRepository;
+import ca.sheridancollege.aljanmus.repositories.PromotionRepository;
+import ca.sheridancollege.aljanmus.services.ProductCatalog;
+
 @Controller
 public class MainController {
 
     private static final String EMAIL_PATTERN =
             "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$";
 
-    private final InMemoryUserDetailsManager userDetailsManager;
+    // Accounts (admin, employee, customer) are stored in H2
+    private final AccountRepository accountRepository;
 
     private final PasswordEncoder passwordEncoder;
 
-    /*
-     * Stores the employees created by the owner.
-     * This list resets when the application restarts.
-     */
-    private final List<Map<String, String>> employees =
-            new CopyOnWriteArrayList<>();
-
-    private final List<Map<String, String>> contactMessages =
-            new CopyOnWriteArrayList<>();
+    // Contact Us messages are stored in H2
+    private final ContactMessageRepository contactMessageRepository;
 
     private static final Map<String, String> PROMOTION_IMAGES = Map.of(
             "chocolate.jpeg", "Chocolate chip cookie",
@@ -42,44 +42,31 @@ public class MainController {
             "delivery.jpeg", "Delivery"
     );
 
-    private final List<Map<String, String>> promotions =
-            new CopyOnWriteArrayList<>(List.of(
-
-                Map.of(
-                    "title", "20% off Chocolate Chip Cookies",
-                    "image", "chocolate.jpeg"
-                ),
-
-                Map.of(
-                    "title", "Buy 12 cookies, get 2 free",
-                    "image", "dozen.jpeg"
-                ),
-
-                Map.of(
-                    "title", "Free delivery on orders over $30",
-                    "image", "delivery.jpeg"
-                )
-            ));
-
     private final ProductCatalog productCatalog;
+    private final PromotionRepository promotionRepository;
 
     public MainController(
-            InMemoryUserDetailsManager userDetailsManager,
+            AccountRepository accountRepository,
             PasswordEncoder passwordEncoder,
-            ProductCatalog productCatalog) {
+            ProductCatalog productCatalog,
+            PromotionRepository promotionRepository,
+            ContactMessageRepository contactMessageRepository) {
 
-        this.userDetailsManager = userDetailsManager;
+        this.accountRepository = accountRepository;
 
         this.passwordEncoder = passwordEncoder;
 
+        this.contactMessageRepository = contactMessageRepository;
+
         this.productCatalog = productCatalog;
+        this.promotionRepository = promotionRepository;
     }
 
     // Home page
     @GetMapping("/")
     public String home(Model model) {
 
-        model.addAttribute("promotions", List.copyOf(promotions));
+        model.addAttribute("promotions", loadPromotions());
 
         return "home";
     }
@@ -159,7 +146,7 @@ public class MainController {
         }
 
         // Check if the email already exists
-        if (userDetailsManager.userExists(email)) {
+        if (accountRepository.existsByUsernameIgnoreCase(email)) {
 
             return registerError(
                 redirectAttributes,
@@ -169,16 +156,12 @@ public class MainController {
         }
 
         // Create the customer login account (email is the username)
-        userDetailsManager.createUser(
-
-            User.withUsername(email)
-
-                .password(passwordEncoder.encode(password))
-
-                .roles("CUSTOMER")
-
-                .build()
-        );
+        accountRepository.save(new Account(
+            email,
+            name,
+            passwordEncoder.encode(password),
+            Account.CUSTOMER
+        ));
 
         return "redirect:/login?registered";
     }
@@ -186,11 +169,12 @@ public class MainController {
     @GetMapping("/admin")
     public String admin(Model model) {
 
-        model.addAttribute("employees", employees);
+        model.addAttribute("employees", loadEmployees());
 
-        model.addAttribute("contactMessages", contactMessages);
+        model.addAttribute("contactMessages",
+                contactMessageRepository.findAll(Sort.by("id")));
 
-        model.addAttribute("promotions", List.copyOf(promotions));
+        model.addAttribute("promotions", loadPromotions());
         model.addAttribute("promotionImages", PROMOTION_IMAGES);
         model.addAttribute("products", productCatalog.getProducts());
 
@@ -208,20 +192,40 @@ public class MainController {
         if (title.isBlank() || title.length() > 150 || !PROMOTION_IMAGES.containsKey(image)) {
             redirectAttributes.addFlashAttribute(
                     "promotionError", "Enter a title up to 150 characters and select an image.");
-        } else if (promotionIndex != null
-                && (promotionIndex < 0 || promotionIndex >= promotions.size())) {
-            redirectAttributes.addFlashAttribute("promotionError", "Promotion could not be found.");
-        } else {
-            Map<String, String> promotion = Map.of("title", title, "image", image);
-            if (promotionIndex == null) {
-                promotions.add(promotion);
-            } else {
-                promotions.set(promotionIndex, promotion);
-            }
-            redirectAttributes.addFlashAttribute("promotionSuccess", "Promotion saved.");
+            return "redirect:/admin#promotions";
         }
 
+        Promotion promotion;
+        if (promotionIndex == null) {
+            promotion = new Promotion(title, image);
+        } else {
+            List<Promotion> promotions = loadPromotions();
+            if (promotionIndex < 0 || promotionIndex >= promotions.size()) {
+                redirectAttributes.addFlashAttribute("promotionError", "Promotion could not be found.");
+                return "redirect:/admin#promotions";
+            }
+            promotion = promotions.get(promotionIndex);
+            promotion.update(title, image);
+        }
+
+        promotionRepository.save(promotion);
+        redirectAttributes.addFlashAttribute("promotionSuccess", "Promotion saved.");
         return "redirect:/admin#promotions";
+    }
+
+    // The employee list on the dashboard comes from the accounts table
+    private List<Map<String, String>> loadEmployees() {
+        return accountRepository.findByRoleOrderByIdAsc(Account.EMPLOYEE)
+                .stream()
+                .map(account -> Map.of(
+                        "name", account.getName(),
+                        "email", account.getUsername(),
+                        "role", "Employee"))
+                .toList();
+    }
+
+    private List<Promotion> loadPromotions() {
+        return promotionRepository.findAll(Sort.by("id"));
     }
 
     @PostMapping("/admin/prices")
@@ -281,7 +285,7 @@ public class MainController {
         }
 
         // Check if the email already exists
-        if (userDetailsManager.userExists(email)) {
+        if (accountRepository.existsByUsernameIgnoreCase(email)) {
 
             redirectAttributes.addFlashAttribute(
                 "error",
@@ -292,26 +296,12 @@ public class MainController {
         }
 
         // Create the employee login account
-        userDetailsManager.createUser(
-
-            User.withUsername(email)
-
-                .password(passwordEncoder.encode(password))
-
-                .roles("EMPLOYEE")
-
-                .build()
-        );
-
-        // Add employee information to the dashboard list
-        employees.add(
-
-            Map.of(
-                "name", name,
-                "email", email,
-                "role", "Employee"
-            )
-        );
+        accountRepository.save(new Account(
+            email,
+            name,
+            passwordEncoder.encode(password),
+            Account.EMPLOYEE
+        ));
 
         redirectAttributes.addFlashAttribute(
             "success",
@@ -325,7 +315,7 @@ public class MainController {
     @GetMapping("/customer")
     public String customer(Model model) {
 
-        model.addAttribute("promotions", List.copyOf(promotions));
+        model.addAttribute("promotions", loadPromotions());
 
         return "customer";
     }
@@ -386,15 +376,8 @@ public class MainController {
             return "redirect:/contact";
         }
 
-        contactMessages.add(
-
-            Map.of(
-                "name", name,
-                "email", email,
-                "phone", phone,
-                "message", message
-            )
-        );
+        contactMessageRepository.save(
+                new ContactMessage(name, email, phone, message));
 
         redirectAttributes.addFlashAttribute(
             "success",

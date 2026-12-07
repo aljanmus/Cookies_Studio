@@ -1,90 +1,63 @@
 package ca.sheridancollege.aljanmus;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.hamcrest.Matchers.endsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.List;
-import java.util.Map;
-
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
-import org.springframework.ui.ExtendedModelMap;
-import org.springframework.ui.Model;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
 
-import ca.sheridancollege.aljanmus.controllers.MainController;
-import ca.sheridancollege.aljanmus.controllers.ProductCatalog;
+@SpringBootTest(properties =
+        "spring.datasource.url=jdbc:h2:mem:access-tests;DB_CLOSE_DELAY=-1")
+@AutoConfigureMockMvc
+public class MainControllerTests  {
 
-public class MainControllerTests {
+    @Autowired
+    private MockMvc mockMvc;
 
-    private MainController controller;
-
-    @BeforeEach
-    void setUp() {
-        InMemoryUserDetailsManager userDetailsManager =
-                new InMemoryUserDetailsManager();
-        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-
-        controller = new MainController(
-                userDetailsManager,
-                passwordEncoder,
-                new ProductCatalog()
-        );
+    @Test
+    void testLoginPagePublic() throws Exception {
+        mockMvc.perform(get("/login"))
+                .andExpect(status().isOk());
     }
 
     @Test
-    void testLoginPage() {
-        assertEquals("login", controller.login());
+    void testAdminWithoutLogin() throws Exception {
+        mockMvc.perform(get("/admin"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", endsWith("/login")));
     }
 
     @Test
-    void testAdminPage() {
-        Model model = new ExtendedModelMap();
-        assertEquals("admin", controller.admin(model));
+    @WithMockUser(roles = "ADMIN")
+    void testAdminAccess() throws Exception {
+        mockMvc.perform(get("/admin"))
+                .andExpect(status().isOk());
     }
 
     @Test
-    void testEmployeePage() {
-        assertEquals("employee", controller.employee());
+    @WithMockUser(roles = "CUSTOMER")
+    void testCustomerAccess() throws Exception {
+        mockMvc.perform(get("/customer"))
+                .andExpect(status().isOk());
     }
 
     @Test
-    void testCustomerPage() {
-        Model model = new ExtendedModelMap();
-        String result = controller.customer(model);
-        assertEquals("customer", result);
+    @WithMockUser(roles = "EMPLOYEE")
+    void testEmployeeAccess() throws Exception {
+        mockMvc.perform(get("/employee"))
+                .andExpect(status().isOk());
     }
 
     @Test
-    void testCustomerPromotions() {
-        Model model = new ExtendedModelMap();
-        controller.customer(model);
-
-        Object promotions = model.getAttribute("promotions");
-
-        assertTrue(promotions instanceof List<?>);
-        List<?> promotionList = (List<?>) promotions;
-
-        assertEquals(3, promotionList.size());
-        assertTrue(promotionList.contains(
-                Map.of(
-                        "title", "20% off Chocolate Chip Cookies",
-                        "image", "chocolate.jpeg"
-                )
-        ));
-        assertTrue(promotionList.contains(
-                Map.of(
-                        "title", "Buy 12 cookies, get 2 free",
-                        "image", "dozen.jpeg"
-                )
-        ));
-        assertTrue(promotionList.contains(
-                Map.of(
-                        "title", "Free delivery on orders over $30",
-                        "image", "delivery.jpeg"
-                )
-        ));
+    @WithMockUser(roles = "CUSTOMER")
+    void testCustomerCannotAccessAdmin() throws Exception {
+        mockMvc.perform(get("/admin"))
+                .andExpect(status().isForbidden());
     }
 }

@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CookieGram | Order Confirmed</title>
+
     <style>
         body { margin: 0; font-family: Arial, sans-serif; background: #fff5e9; color: #493024; }
         header { background: #8b4513; color: white; padding: 24px 7%; display: flex; justify-content: space-between; align-items: center; }
@@ -17,34 +19,141 @@
         a { color: #8b4513; }
         footer { text-align: center; padding: 24px; color: #746258; }
     </style>
+
 </head>
+
 <body>
+
     <header>
         <h1>🍪 CookieGram</h1>
         <a th:href="@{/}">Home</a>
     </header>
 
     <main>
-        <div class="box">
-            <!-- Shows the name; falls back to a general message if the page is refreshed -->
-            <h2 th:if="${name}" th:text="'Thank you, ' + ${name} + '!'">Thank you!</h2>
-            <h2 th:unless="${name}">Thank you!</h2>
 
-            <p>Your order has been placed. We'll send the details to your email.</p>
+        <div class="box">
+
+            <!-- Shows the name; falls back to a general message if the page is refreshed -->
+
+            <h2 th:if="${name}"
+                th:text="'Thank you, ' + ${name} + '!'">
+                Thank you!
+            </h2>
+
+            <h2 th:unless="${name}">
+                Thank you!
+            </h2>
+
+            <p th:if="${orderItems}">
+                Your order has been placed.
+            </p>
+
+            <p th:unless="${orderItems}">
+                Order details are no longer displayed.
+            </p>
+
+            <!-- Final Sprint - Secure Online Payment -->
+
+            <p th:if="${paymentStatus == 'Paid'}">
+                <strong>
+                    Your online payment was successful.
+                </strong>
+            </p>
+
+            <p th:if="${paymentMethod == 'Offline'}">
+                You can pay when you receive your order.
+            </p>
+
+            <!-- End of Final Sprint - Secure Online Payment -->
 
             <!-- Order summary (only shown right after the order is placed) -->
+
             <div class="summary" th:if="${orderItems}">
-                <p><strong>Items:</strong> <span th:text="${orderItems}">items</span></p>
-                <p><strong>Total:</strong>
-                   <span th:text="'$' + ${#numbers.formatDecimal(orderTotal, 1, 2)}">$0.00</span></p>
+
+                <p>
+                    <strong>Items:</strong>
+                    <span th:text="${orderItems}">items</span>
+                </p>
+
+                <p>
+                    <strong>Total:</strong>
+                    <span th:text="'$' + ${#numbers.formatDecimal(orderTotal, 1, 2)}">
+                        $0.00
+                    </span>
+                </p>
+
+                <!-- Final Sprint - Pickup User Story -->
+
+                <p th:if="${fulfillmentType}">
+
+                    <strong>Order Method:</strong>
+
+                    <span th:text="${fulfillmentType}">
+                        Delivery
+                    </span>
+
+                </p>
+
+                <div th:if="${fulfillmentType == 'Pickup'}">
+
+                    <p>
+                        <strong>Pickup Date:</strong>
+                        <span th:text="${pickupDate}"></span>
+                    </p>
+
+                    <p>
+                        <strong>Pickup Time:</strong>
+                        <span th:text="${pickupTime}"></span>
+                    </p>
+
+                    <p>
+                        Please collect your cookies at your selected pickup date and time.
+                    </p>
+
+                </div>
+
+                <!-- End of Final Sprint - Pickup User Story -->
+
+                <!-- Final Sprint - Secure Online Payment -->
+
+                <p th:if="${paymentMethod}">
+
+                    <strong>Payment Method:</strong>
+
+                    <span th:text="${paymentMethod == 'Online' ? 'Online (Stripe)' : 'Pay at Pickup / Delivery'}">
+                        Payment Method
+                    </span>
+
+                </p>
+
+                <p th:if="${paymentStatus}">
+
+                    <strong>Payment Status:</strong>
+
+                    <span th:text="${paymentStatus}">
+                        Unpaid
+                    </span>
+
+                </p>
+
+                <!-- End of Final Sprint - Secure Online Payment -->
+
             </div>
 
-            <p><a th:href="@{/products}">Order more cookies</a></p>
+            <p>
+                <a th:href="@{/products}">
+                    Order more cookies
+                </a>
+            </p>
+
         </div>
+
     </main>
 
     <footer>
         &copy; 2026 CookieGram
     </footer>
+
 </body>
+
 </html>

@@ -1,3 +1,4 @@
+
 package ca.sheridancollege.aljanmus.security;
 
 import org.springframework.context.annotation.Bean;
@@ -36,6 +37,16 @@ public class SecurityConfig {
 
                 .requestMatchers("/customer/**")
                     .hasRole("CUSTOMER")
+
+                // Final Sprint - Pickup User Story
+                // Allow the owner to view customer pickup orders
+
+                .requestMatchers(
+                    "/employee/orders",
+                    "/employee/orders/details"
+                ).hasAnyRole("EMPLOYEE", "ADMIN")
+
+                // End of Final Sprint - Pickup User Story
 
                 .requestMatchers("/employee/**")
                     .hasRole("EMPLOYEE")

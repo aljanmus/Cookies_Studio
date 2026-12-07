@@ -1,7 +1,9 @@
+
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
 <head>
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -161,6 +163,7 @@
             }
         }
     </style>
+
 </head>
 
 <body>
@@ -169,9 +172,25 @@
 
         <h1>🍪 CookieGram — Baker Portal</h1>
 
-        <a th:href="@{/employee}" class="back-link">
+        <!-- Final Sprint - Owner Access -->
+
+        <a th:if="${isAdmin}"
+           th:href="@{/admin}"
+           class="back-link">
+
             Back to Dashboard
+
         </a>
+
+        <a th:unless="${isAdmin}"
+           th:href="@{/employee}"
+           class="back-link">
+
+            Back to Dashboard
+
+        </a>
+
+        <!-- End of Final Sprint - Owner Access -->
 
     </header>
 
@@ -181,19 +200,33 @@
 
             <h2>Customer Orders</h2>
 
-            <p>
-                View customer orders and update their preparation status.
+            <!-- Final Sprint - Owner Access -->
+
+            <p th:if="${isAdmin}">
+
+                View customer orders and their pickup details.
+
             </p>
+
+            <p th:unless="${isAdmin}">
+
+                View customer orders and update their preparation status.
+
+            </p>
+
+            <!-- End of Final Sprint - Owner Access -->
 
         </section>
 
         <!-- Success message -->
+
         <div th:if="${success}"
              class="success-message"
              th:text="${success}">
         </div>
 
         <!-- Error message -->
+
         <div th:if="${error}"
              class="error-message"
              th:text="${error}">
@@ -202,6 +235,7 @@
         <section class="orders-container">
 
             <!-- Message when there are no orders -->
+
             <div th:if="${#lists.isEmpty(orders)}"
                  class="empty-message">
 
@@ -212,19 +246,41 @@
             </div>
 
             <!-- Customer orders table -->
+
             <table th:unless="${#lists.isEmpty(orders)}">
 
                 <thead>
+
                     <tr>
+
                         <th>Customer</th>
+
                         <th>Email</th>
+
                         <th>Order Type</th>
+
                         <th>Cookies Ordered</th>
+
                         <th>Delivery Address</th>
+
+                        <!-- Final Sprint - Pickup User Story -->
+
+                        <th>Order Method</th>
+
+                        <th>Pickup Date</th>
+
+                        <th>Pickup Time</th>
+
+                        <!-- End of Final Sprint - Pickup User Story -->
+
                         <th>Total</th>
+
                         <th>Order Status</th>
+
                         <th>Order Details</th>
+
                     </tr>
+
                 </thead>
 
                 <tbody>
@@ -232,36 +288,87 @@
                     <tr th:each="order, iterStat : ${orders}">
 
                         <td th:text="${order.name}">
+
                             Customer Name
+
                         </td>
 
                         <td th:text="${order.email}">
+
                             email@example.com
+
                         </td>
 
                         <td>
+
                             <span class="order-type"
                                   th:text="${order.type}">
+
                                 Customer
+
                             </span>
+
                         </td>
 
                         <td th:text="${order.items}">
+
                             2 × Chocolate Chip
+
                         </td>
 
                         <td th:text="${order.address}">
+
                             Delivery Address
+
                         </td>
 
+                        <!-- Final Sprint - Pickup User Story -->
+
+                        <td th:text="${order['fulfillmentType'] != null ? order['fulfillmentType'] : 'Delivery'}">
+
+                            Delivery
+
+                        </td>
+
+                        <td th:text="${order['fulfillmentType'] == 'Pickup' ? order['pickupDate'] : '—'}">
+
+                            —
+
+                        </td>
+
+                        <td th:text="${order['fulfillmentType'] == 'Pickup' ? order['pickupTime'] : '—'}">
+
+                            —
+
+                        </td>
+
+                        <!-- End of Final Sprint - Pickup User Story -->
+
                         <td th:text="'$' + ${#numbers.formatDecimal(order.total, 1, 2)}">
+
                             $0.00
+
                         </td>
 
                         <!-- Update order status -->
+
                         <td>
 
-                            <form th:action="@{/employee/orders/status}"
+                            <!-- Final Sprint - Owner Access -->
+                            <!-- Admin can view the current status -->
+
+                            <span th:if="${isAdmin}"
+                                  class="order-type"
+                                  th:text="${order.status}">
+
+                                Pending
+
+                            </span>
+
+                            <!-- Employees can update the status -->
+
+                            <form th:if="${isEmployee}"
+                                  th:action="@{/employee/orders/status}"
                                   method="post">
 
                                 <input type="hidden"
@@ -273,22 +380,30 @@
 
                                     <option value="Pending"
                                             th:selected="${order.status == 'Pending'}">
+
                                         Pending
+
                                     </option>
 
                                     <option value="Preparing"
                                             th:selected="${order.status == 'Preparing'}">
+
                                         Preparing
+
                                     </option>
 
                                     <option value="Ready"
                                             th:selected="${order.status == 'Ready'}">
+
                                         Ready
+
                                     </option>
 
                                     <option value="Completed"
                                             th:selected="${order.status == 'Completed'}">
+
                                         Completed
+
                                     </option>
 
                                 </select>
@@ -297,19 +412,26 @@
 
                                 <button type="submit"
                                         class="update-button">
+
                                     Update Status
+
                                 </button>
 
                             </form>
 
+                            <!-- End of Final Sprint - Owner Access -->
+
                         </td>
 
                         <!-- View individual order details -->
+
                         <td>
 
                             <a th:href="@{/employee/orders/details(orderIndex=${iterStat.index})}"
                                class="details-button">
+
                                 View Details
+
                             </a>
 
                         </td>
@@ -325,10 +447,11 @@
     </main>
 
     <footer>
+
         CookieGram Baker Portal
+
     </footer>
 
 </body>
+
 </html>
-
-

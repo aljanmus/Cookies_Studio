@@ -4,7 +4,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>CookieGram | Order Details</title>
 
     <style>
@@ -116,6 +115,7 @@
         }
 
         @media (max-width: 600px) {
+
             .detail-row {
                 flex-direction: column;
                 gap: 6px;
@@ -126,6 +126,7 @@
             }
         }
     </style>
+
 </head>
 
 <body>
@@ -149,58 +150,162 @@
             <p>Review the customer's order before preparing it.</p>
 
             <div class="detail-row">
+
                 <span class="detail-label">Customer Name</span>
+
                 <span class="detail-value" th:text="${order.name}">
                     Customer Name
                 </span>
+
             </div>
 
             <div class="detail-row">
+
                 <span class="detail-label">Email Address</span>
+
                 <span class="detail-value" th:text="${order.email}">
                     email@example.com
                 </span>
+
             </div>
 
             <div class="detail-row">
+
                 <span class="detail-label">Order Type</span>
+
                 <span class="detail-value" th:text="${order.type}">
                     Guest
                 </span>
+
             </div>
 
             <div class="detail-row">
+
                 <span class="detail-label">Cookies Ordered</span>
+
                 <span class="detail-value" th:text="${order.items}">
                     2 × Chocolate Chip
                 </span>
+
             </div>
 
             <div class="detail-row">
+
                 <span class="detail-label">Delivery Address</span>
+
                 <span class="detail-value" th:text="${order.address}">
                     Delivery Address
                 </span>
+
             </div>
 
+            <!-- Final Sprint - Pickup User Story -->
+
             <div class="detail-row">
+
+                <span class="detail-label">Order Method</span>
+
+                <span class="detail-value"
+                      th:text="${order['fulfillmentType'] != null ? order['fulfillmentType'] : 'Delivery'}">
+                    Delivery
+                </span>
+
+            </div>
+
+            <div class="detail-row"
+                 th:if="${order['fulfillmentType'] == 'Pickup'}">
+
+                <span class="detail-label">Pickup Date</span>
+
+                <span class="detail-value"
+                      th:text="${order['pickupDate']}">
+                    Pickup Date
+                </span>
+
+            </div>
+
+            <div class="detail-row"
+                 th:if="${order['fulfillmentType'] == 'Pickup'}">
+
+                <span class="detail-label">Pickup Time</span>
+
+                <span class="detail-value"
+                      th:text="${order['pickupTime']}">
+                    Pickup Time
+                </span>
+
+            </div>
+
+            <!-- End of Final Sprint - Pickup User Story -->
+
+            <div class="detail-row">
+
                 <span class="detail-label">Order Total</span>
+
                 <span class="detail-value"
                       th:text="'$' + ${#numbers.formatDecimal(order.total, 1, 2)}">
                     $0.00
                 </span>
+
+            </div>
+
+            <!-- Final Sprint - Secure Online Payment -->
+
+            <div class="detail-row">
+
+                <span class="detail-label">Payment Method</span>
+
+                <span class="detail-value"
+                      th:text="${order['paymentMethod'] == 'Online' ? 'Online (Stripe)' : (order['paymentMethod'] == 'Offline' ? 'Pay at Pickup / Delivery' : 'Not recorded')}">
+                    Not recorded
+                </span>
+
             </div>
 
             <div class="detail-row">
-                <span class="detail-label">Order Status</span>
+
+                <span class="detail-label">Payment Status</span>
+
                 <span class="detail-value">
+
+                    <span class="status"
+                          th:text="${order['paymentStatus'] != null ? order['paymentStatus'] : 'Not recorded'}">
+                        Not recorded
+                    </span>
+
+                </span>
+
+            </div>
+
+            <div class="detail-row"
+                 th:if="${order['paymentMethod'] == 'Online' and order['paymentStatus'] == 'Paid'}">
+
+                <span class="detail-label">Payment Verification</span>
+
+                <span class="detail-value">
+                    Verified by Stripe (Test Payment)
+                </span>
+
+            </div>
+
+            <!-- End of Final Sprint - Secure Online Payment -->
+
+            <div class="detail-row">
+
+                <span class="detail-label">Order Status</span>
+
+                <span class="detail-value">
+
                     <span class="status" th:text="${order.status}">
                         Pending
                     </span>
+
                 </span>
+
             </div>
 
             <!-- Customer special instructions -->
+
             <div class="instructions">
 
                 <h3>Special Instructions</h3>
@@ -228,6 +333,5 @@
     </footer>
 
 </body>
+
 </html>
-
-

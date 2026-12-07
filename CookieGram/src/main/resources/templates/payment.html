@@ -80,7 +80,8 @@
         }
 
         input,
-        textarea {
+        textarea,
+        select {
             width: 100%;
             padding: 12px;
             border: 1px solid #c9b6a8;
@@ -124,6 +125,28 @@
             margin-top: 20px;
             font-size: 14px;
         }
+
+        /* Final Sprint - Pickup details */
+        .pickup-section {
+            background: #f8f5f0;
+            padding: 18px;
+            border-radius: 8px;
+            margin-top: 18px;
+        }
+
+        .pickup-section h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+        }
+
+        .pickup-note {
+            font-size: 14px;
+            margin-bottom: 0;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
     </style>
 </head>
 
@@ -136,18 +159,24 @@
     <div class="container">
 
         <h2>Checkout</h2>
+
         <p>Review your order before placing it.</p>
 
-        <div th:if="${error}" class="message error"
-             role="alert" th:text="${error}">
+        <div th:if="${error}"
+             class="message error"
+             role="alert"
+             th:text="${error}">
         </div>
 
         <!-- Order summary -->
+
         <div class="order-summary">
 
             <strong>Order Summary</strong>
 
-            <div class="order-row" th:each="item : ${cartItems}">
+            <div class="order-row"
+                 th:each="item : ${cartItems}">
+
                 <span th:text="${item.product.name} + ' × ' + ${item.quantity}">
                     Cookies × 1
                 </span>
@@ -155,19 +184,23 @@
                 <span th:text="'$' + ${#numbers.formatDecimal(item.subtotal, 1, 2)}">
                     $0.00
                 </span>
+
             </div>
 
             <div class="order-row total">
+
                 <span>Total</span>
 
                 <span th:text="'$' + ${#numbers.formatDecimal(cartTotal, 1, 2)}">
                     $0.00
                 </span>
+
             </div>
 
         </div>
 
         <!-- Customer checkout form -->
+
         <form th:action="@{/customer/payment}" method="post">
 
             <label for="name">Full Name</label>
@@ -195,16 +228,102 @@
                 required
             >
 
-            <label for="address">Delivery Address</label>
+            <!-- Final Sprint - Order fulfillment selection -->
 
-            <textarea
-                id="address"
-                name="address"
-                rows="3"
-                maxlength="300"
-                autocomplete="street-address"
-                required
-            ></textarea>
+            <label for="fulfillmentType">
+                Order Method
+            </label>
+
+            <select id="fulfillmentType"
+                    name="fulfillmentType"
+                    onchange="updateOrderMethod()"
+                    required>
+
+                <option value="Delivery">
+                    Delivery
+                </option>
+
+                <option value="Pickup">
+                    Store Pickup
+                </option>
+
+            </select>
+
+            <!-- Delivery details -->
+
+            <div id="deliverySection">
+
+                <label for="address">
+                    Delivery Address
+                </label>
+
+                <textarea
+                    id="address"
+                    name="address"
+                    rows="3"
+                    maxlength="300"
+                    autocomplete="street-address"
+                    required
+                ></textarea>
+
+            </div>
+
+            <!-- Final Sprint - Pickup details -->
+
+            <div id="pickupSection"
+                 class="pickup-section"
+                 hidden>
+
+                <h3>Pickup Details</h3>
+
+                <p>Select a convenient date and time to collect your cookies.</p>
+
+                <label for="pickupDate">
+                    Pickup Date
+                </label>
+
+                <select id="pickupDate"
+                        name="pickupDate"
+                        onchange="updatePickupTimes()"
+                        disabled>
+
+                    <option value="">
+                        Select a pickup date
+                    </option>
+
+                    <option th:each="date : ${pickupDates}"
+                            th:value="${date}"
+                            th:text="${date}">
+                    </option>
+
+                </select>
+
+                <label for="pickupTime">
+                    Pickup Time
+                </label>
+
+                <select id="pickupTime"
+                        name="pickupTime"
+                        disabled>
+
+                    <option value="">
+                        Select a pickup time
+                    </option>
+
+                </select>
+
+                <p class="pickup-note">
+                    Pickup hours: 9:00 AM to 6:00 PM.
+                    Available times are shown in 30-minute intervals.
+                </p>
+
+                <p id="pickupMessage"
+                   class="message error"
+                   role="alert"
+                   hidden>
+                </p>
+
+            </div>
 
             <label for="specialInstructions">
                 Special Instructions (Optional)
@@ -218,9 +337,39 @@
                 placeholder="Enter any special requests for your cookies..."
             ></textarea>
 
+            <!-- Final Sprint - Secure Online Payment -->
+
+            <label for="paymentMethod">
+                Payment Method
+            </label>
+
+            <select id="paymentMethod"
+                    name="paymentMethod"
+                    onchange="updatePaymentMethod()"
+                    required>
+
+                <option value="Online">
+                    Pay Online (Secure Stripe Payment)
+                </option>
+
+                <option value="Offline">
+                    Pay at Pickup / Delivery
+                </option>
+
+            </select>
+
+            <p id="paymentNote" class="note">
+                You will be redirected to Stripe's secure
+                payment page. Test payments only.
+            </p>
+
+            <!-- End of Final Sprint - Secure Online Payment -->
+
             <div class="buttons">
 
-                <button type="submit">Place Order</button>
+                <button type="submit" id="confirmButton">
+                    Continue to Payment
+                </button>
 
                 <a th:href="@{/cart}" class="cancel">
                     Back to Cart
@@ -231,13 +380,184 @@
         </form>
 
         <p class="note">
-            Online payment will be available once a secure payment provider
-            is connected.
+            Online card payments are processed securely
+            through Stripe. CookieGram does not store
+            your card details.
         </p>
 
     </div>
 
+    <!-- Final Sprint - Pickup date and time selection -->
+
+    <script th:inline="javascript">
+
+        const availablePickupSlots =
+            /*[[${availablePickupSlots}]]*/ {};
+
+        function updateOrderMethod() {
+
+            const orderMethod =
+                document.getElementById("fulfillmentType").value;
+
+            const deliverySection =
+                document.getElementById("deliverySection");
+
+            const pickupSection =
+                document.getElementById("pickupSection");
+
+            const address =
+                document.getElementById("address");
+
+            const pickupDate =
+                document.getElementById("pickupDate");
+
+            const pickupTime =
+                document.getElementById("pickupTime");
+
+            const pickupMessage =
+                document.getElementById("pickupMessage");
+
+            if (orderMethod === "Pickup") {
+
+                deliverySection.hidden = true;
+                pickupSection.hidden = false;
+
+                address.required = false;
+                address.disabled = true;
+
+                pickupDate.disabled = false;
+                pickupDate.required = true;
+
+                pickupTime.disabled = false;
+                pickupTime.required = true;
+
+                updatePickupTimes();
+
+            } else {
+
+                deliverySection.hidden = false;
+                pickupSection.hidden = true;
+
+                address.disabled = false;
+                address.required = true;
+
+                pickupDate.required = false;
+                pickupDate.disabled = true;
+
+                pickupTime.required = false;
+                pickupTime.disabled = true;
+
+                pickupMessage.hidden = true;
+            }
+        }
+
+        function updatePickupTimes() {
+
+            const selectedDate =
+                document.getElementById("pickupDate").value;
+
+            const pickupTime =
+                document.getElementById("pickupTime");
+
+            const pickupMessage =
+                document.getElementById("pickupMessage");
+
+            pickupTime.innerHTML = "";
+
+            const defaultOption =
+                document.createElement("option");
+
+            defaultOption.value = "";
+            defaultOption.textContent = "Select a pickup time";
+
+            pickupTime.appendChild(defaultOption);
+
+            pickupMessage.hidden = true;
+
+            if (!selectedDate) {
+
+                if (Object.keys(availablePickupSlots).length === 0) {
+
+                    pickupMessage.textContent =
+                        "No pickup slots are currently available.";
+
+                    pickupMessage.hidden = false;
+                }
+
+                return;
+            }
+
+            const times =
+                availablePickupSlots[selectedDate] || [];
+
+            if (times.length === 0) {
+
+                pickupMessage.textContent =
+                    "No pickup times are available for this date. Please select another date.";
+
+                pickupMessage.hidden = false;
+
+                return;
+            }
+
+            times.forEach(function(time) {
+
+                const option =
+                    document.createElement("option");
+
+                option.value = time;
+                option.textContent = time;
+
+                pickupTime.appendChild(option);
+
+            });
+        }
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            updateOrderMethod
+        );
+
+        // Final Sprint - Secure Online Payment
+
+        function updatePaymentMethod() {
+
+            const paymentMethod =
+                document.getElementById("paymentMethod").value;
+
+            const confirmButton =
+                document.getElementById("confirmButton");
+
+            const paymentNote =
+                document.getElementById("paymentNote");
+
+            if (paymentMethod === "Online") {
+
+                confirmButton.textContent =
+                    "Continue to Payment";
+
+                paymentNote.textContent =
+                    "You will be redirected to Stripe's secure payment page. Test payments only.";
+
+            } else {
+
+                confirmButton.textContent =
+                    "Confirm Order";
+
+                paymentNote.textContent =
+                    "You can pay when you receive your order.";
+            }
+        }
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            updatePaymentMethod
+        );
+
+        // End of Final Sprint - Secure Online Payment
+
+    </script>
+
 </body>
+
 </html>
-
-

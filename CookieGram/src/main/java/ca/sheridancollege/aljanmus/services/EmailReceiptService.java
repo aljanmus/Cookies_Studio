@@ -1,4 +1,4 @@
-package ca.sheridancollege.aljanmus.controllers;
+package ca.sheridancollege.aljanmus.services;
 
 import java.util.Locale;
 import java.util.UUID;

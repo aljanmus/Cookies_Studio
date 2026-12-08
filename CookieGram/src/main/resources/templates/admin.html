@@ -150,69 +150,35 @@
 
         /* Monthly targets */
 
-        .charts {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 30px;
+        .revenue-chart {
+            width: min(170px, 100%);
+            aspect-ratio: 1;
+            border-radius: 50%;
+            margin: 0 auto 16px;
+            border: 1px solid #6f9377;
+            background: conic-gradient(#4e7657 0 var(--revenue-fill), #edf2ed var(--revenue-fill) 100%);
         }
 
-        .chart-panel {
+        .revenue-summary {
             text-align: center;
         }
 
-        .chart-panel h3 {
-            margin: 0 0 18px;
-            font-size: 16px;
-        }
-
-        .donut {
-            width: 170px;
-            height: 170px;
-            border-radius: 50%;
-            margin: auto;
-            display: grid;
-            place-items: center;
-        }
-
-        .orders {
-            background: conic-gradient(
-                #bd7541 0% 72%,
-                #f3e9df 72% 100%
-            );
-        }
-
-        .revenue {
-            background: conic-gradient(
-                #6f9377 0% 65%,
-                #edf2ed 65% 100%
-            );
-        }
-
-        .donut-center {
-            width: 125px;
-            height: 125px;
-            border-radius: 50%;
-            background: white;
+        .revenue-target-form {
             display: flex;
-            flex-direction: column;
+            flex-wrap: wrap;
             justify-content: center;
+            align-items: center;
+            gap: 10px;
         }
 
-        .donut-center strong {
-            font-size: 29px;
+        .revenue-target-form input {
+            width: 12ch;
+            padding: 8px;
+            border: 1px solid #847165;
+            border-radius: 6px;
+            font: inherit;
         }
 
-        .donut-center span {
-            margin-top: 6px;
-            font-size: 12px;
-            color: #847165;
-        }
-
-        .chart-panel p {
-            color: #847165;
-            font-size: 14px;
-            margin-bottom: 0;
-        }
 
         /* Lower dashboard cards */
 
@@ -502,7 +468,6 @@
         }
 
         @media (max-width: 550px) {
-            .charts,
             .lower-grid {
                 grid-template-columns: 1fr;
             }
@@ -620,59 +585,39 @@
                 role="status">
             </p>
 
-            <!-- Monthly Targets -->
-            <section class="card">
+            <section class="card" id="revenue-target">
+                <h2>Monthly Revenue Target</h2>
 
-                <h2>Monthly Targets</h2>
+                <div class="revenue-chart" aria-hidden="true"
+                    th:style="|--revenue-fill: ${revenuePieFill}%|"></div>
 
-                <div class="charts">
+                <div class="revenue-summary">
+                    <p>
+                        <strong th:text="|${revenuePercent}%|">0%</strong> of target reached
+                    </p>
+                    <p>
+                        Earned <strong th:text="'$' + ${#numbers.formatDecimal(revenueEarned, 1, 'COMMA', 2, 'POINT')}">$0.00</strong>
+                        of <strong th:text="'$' + ${#numbers.formatDecimal(revenueTarget, 1, 'COMMA', 2, 'POINT')}">$5,000.00</strong>
+                    </p>
+                    <p>
+                        Remaining <strong th:text="'$' + ${#numbers.formatDecimal(revenueRemaining, 1, 'COMMA', 2, 'POINT')}">$5,000.00</strong>
+                    </p>
+                    <p>Enter the total money earned so far this month.</p>
 
-                    <div class="chart-panel">
-
-                        <h3>Order Target</h3>
-
-                        <div
-                            class="donut orders"
-                            role="img"
-                            aria-label="Demo order target: 72 out of 100 orders">
-
-                            <div class="donut-center">
-                                <strong>72%</strong>
-                                <span>Target reached</span>
-                            </div>
-
-                        </div>
-
-                        <p>
-                            <strong>72</strong> / 100 orders
-                        </p>
-
-                    </div>
-
-                    <div class="chart-panel">
-
-                        <h3>Revenue Target</h3>
-
-                        <div
-                            class="donut revenue"
-                            role="img"
-                            aria-label="Demo revenue target: 3250 dollars out of 5000 dollars">
-
-                            <div class="donut-center">
-                                <strong>65%</strong>
-                                <span>Target reached</span>
-                            </div>
-
-                        </div>
-
-                        <p>
-                            <strong>$3,250</strong> / $5,000
-                        </p>
-
-                    </div>
-
+                    <form class="revenue-target-form" th:action="@{/admin/revenue-target}" method="post">
+                        <label for="revenue-amount">Monthly target ($)</label>
+                        <input id="revenue-amount" name="amount" type="number"
+                            min="0.01" max="99999999.99" step="0.01" required
+                            th:value="${revenueTarget.toPlainString()}">
+                        <label for="revenue-earned">Earned this month ($)</label>
+                        <input id="revenue-earned" name="earned" type="number"
+                            min="0" max="99999999.99" step="0.01" required
+                            th:value="${revenueEarned.toPlainString()}">
+                        <button type="submit">Save Revenue</button>
+                    </form>
+                    <p th:if="${revenueTargetError}" th:text="${revenueTargetError}" role="alert"></p>
+                    <p th:if="${revenueTargetSuccess}" th:text="${revenueTargetSuccess}" role="status"></p>
                 </div>
-
             </section>
 
             <div class="lower-grid">

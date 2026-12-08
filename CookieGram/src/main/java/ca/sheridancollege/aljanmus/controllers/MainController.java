@@ -1,6 +1,8 @@
 package ca.sheridancollege.aljanmus.controllers;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -17,9 +19,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import ca.sheridancollege.aljanmus.beans.Account;
 import ca.sheridancollege.aljanmus.beans.ContactMessage;
 import ca.sheridancollege.aljanmus.beans.Promotion;
+import ca.sheridancollege.aljanmus.beans.RevenueTarget;
 import ca.sheridancollege.aljanmus.repositories.AccountRepository;
 import ca.sheridancollege.aljanmus.repositories.ContactMessageRepository;
 import ca.sheridancollege.aljanmus.repositories.PromotionRepository;
+import ca.sheridancollege.aljanmus.repositories.RevenueTargetRepository;
 import ca.sheridancollege.aljanmus.services.ProductCatalog;
 
 @Controller
@@ -42,6 +46,10 @@ public class MainController {
             "delivery.jpeg", "Delivery"
     );
 
+    private static final int REVENUE_TARGET_ID = 1;
+    private static final BigDecimal DEFAULT_REVENUE_TARGET = new BigDecimal("5000.00");
+
+    private final RevenueTargetRepository revenueTargetRepository;
     private final ProductCatalog productCatalog;
     private final PromotionRepository promotionRepository;
 
@@ -50,7 +58,8 @@ public class MainController {
             PasswordEncoder passwordEncoder,
             ProductCatalog productCatalog,
             PromotionRepository promotionRepository,
-            ContactMessageRepository contactMessageRepository) {
+            ContactMessageRepository contactMessageRepository,
+            RevenueTargetRepository revenueTargetRepository) {
 
         this.accountRepository = accountRepository;
 
@@ -60,6 +69,7 @@ public class MainController {
 
         this.productCatalog = productCatalog;
         this.promotionRepository = promotionRepository;
+        this.revenueTargetRepository = revenueTargetRepository;
     }
 
     // Home page
@@ -178,7 +188,52 @@ public class MainController {
         model.addAttribute("promotionImages", PROMOTION_IMAGES);
         model.addAttribute("products", productCatalog.getProducts());
 
+        YearMonth month = YearMonth.now();
+        RevenueTarget settings = revenueTargetRepository.findById(REVENUE_TARGET_ID)
+                .orElseGet(() -> new RevenueTarget(
+                        REVENUE_TARGET_ID, DEFAULT_REVENUE_TARGET, BigDecimal.ZERO, month));
+        BigDecimal target = settings.getAmount();
+        BigDecimal earned = settings.getEarnedFor(month);
+        BigDecimal percent = earned.multiply(BigDecimal.valueOf(100))
+                .divide(target, 2, RoundingMode.HALF_UP);
+
+        model.addAttribute("revenueTarget", target);
+        model.addAttribute("revenueEarned", earned);
+        model.addAttribute("revenueRemaining", target.subtract(earned).max(BigDecimal.ZERO));
+        model.addAttribute("revenuePercent", percent.stripTrailingZeros().toPlainString());
+        model.addAttribute("revenuePieFill", percent.min(BigDecimal.valueOf(100)).toPlainString());
+
         return "admin";
+    }
+
+    @PostMapping("/admin/revenue-target")
+    public String saveRevenueTarget(
+            @RequestParam(defaultValue = "") String amount,
+            @RequestParam(defaultValue = "") String earned,
+            RedirectAttributes redirectAttributes) {
+
+        amount = amount.strip();
+        earned = earned.strip();
+        if (!amount.matches("[0-9]{1,8}(\\.[0-9]{1,2})?")
+                || new BigDecimal(amount).signum() <= 0) {
+            redirectAttributes.addFlashAttribute(
+                    "revenueTargetError", "Enter a target from $0.01 to $99,999,999.99.");
+            return "redirect:/admin#revenue-target";
+        }
+
+        if (!earned.matches("[0-9]{1,8}(\\.[0-9]{1,2})?")) {
+            redirectAttributes.addFlashAttribute(
+                    "revenueTargetError", "Enter earned revenue from $0.00 to $99,999,999.99.");
+            return "redirect:/admin#revenue-target";
+        }
+
+        revenueTargetRepository.save(new RevenueTarget(
+                REVENUE_TARGET_ID,
+                new BigDecimal(amount).setScale(2),
+                new BigDecimal(earned).setScale(2),
+                YearMonth.now()));
+        redirectAttributes.addFlashAttribute("revenueTargetSuccess", "Target and earned revenue saved.");
+        return "redirect:/admin#revenue-target";
     }
 
     @PostMapping("/admin/promotions")

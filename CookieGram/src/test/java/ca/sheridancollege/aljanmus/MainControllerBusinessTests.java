@@ -17,6 +17,7 @@ import ca.sheridancollege.aljanmus.controllers.MainController;
 import ca.sheridancollege.aljanmus.repositories.AccountRepository;
 import ca.sheridancollege.aljanmus.repositories.ContactMessageRepository;
 import ca.sheridancollege.aljanmus.repositories.PromotionRepository;
+import ca.sheridancollege.aljanmus.repositories.RevenueTargetRepository;
 import ca.sheridancollege.aljanmus.services.ProductCatalog;
 
 public class MainControllerBusinessTests {
@@ -32,24 +33,22 @@ public class MainControllerBusinessTests {
 
     @BeforeEach
     public void setUp() {
-
         accountRepository = mock(AccountRepository.class);
-
         passwordEncoder = mock(PasswordEncoder.class);
-
         productCatalog = mock(ProductCatalog.class);
-
         promotionRepository = mock(PromotionRepository.class);
+        contactMessageRepository = mock(ContactMessageRepository.class);
 
-        contactMessageRepository =
-                mock(ContactMessageRepository.class);
+        RevenueTargetRepository revenueTargetRepository =
+                mock(RevenueTargetRepository.class);
 
         controller = new MainController(
                 accountRepository,
                 passwordEncoder,
                 productCatalog,
                 promotionRepository,
-                contactMessageRepository);
+                contactMessageRepository,
+                revenueTargetRepository);
 
         redirectAttributes = new RedirectAttributesModelMap();
 
@@ -61,7 +60,6 @@ public class MainControllerBusinessTests {
 
     @Test
     public void testValidCustomerRegistration() {
-
         String result = controller.createCustomer(
                 "Bhagya",
                 "bhagya@example.com",
@@ -79,14 +77,9 @@ public class MainControllerBusinessTests {
         Account account = captor.getValue();
 
         assertEquals("Bhagya", account.getName());
-
-        assertEquals("bhagya@example.com",
-                account.getUsername());
-
+        assertEquals("bhagya@example.com", account.getUsername());
         assertEquals(Account.CUSTOMER, account.getRole());
-
-        assertEquals("encoded-password",
-                account.getPasswordHash());
+        assertEquals("encoded-password", account.getPasswordHash());
 
         verify(passwordEncoder).encode("Password123");
     }
@@ -95,7 +88,6 @@ public class MainControllerBusinessTests {
 
     @Test
     public void testDuplicateEmailRegistration() {
-
         when(accountRepository.existsByUsernameIgnoreCase(
                 "bhagya@example.com"))
                 .thenReturn(true);
@@ -111,18 +103,15 @@ public class MainControllerBusinessTests {
 
         assertEquals(
                 "An account with this email already exists. Please log in.",
-                redirectAttributes.getFlashAttributes()
-                        .get("error"));
+                redirectAttributes.getFlashAttributes().get("error"));
 
-        verify(accountRepository, never())
-                .save(any(Account.class));
+        verify(accountRepository, never()).save(any(Account.class));
     }
 
     // Test 3: Reject mismatched passwords.
 
     @Test
     public void testPasswordMismatch() {
-
         String result = controller.createCustomer(
                 "Bhagya",
                 "bhagya@example.com",
@@ -134,18 +123,15 @@ public class MainControllerBusinessTests {
 
         assertEquals(
                 "The passwords do not match.",
-                redirectAttributes.getFlashAttributes()
-                        .get("error"));
+                redirectAttributes.getFlashAttributes().get("error"));
 
-        verify(accountRepository, never())
-                .save(any(Account.class));
+        verify(accountRepository, never()).save(any(Account.class));
     }
 
     // Test 4: Valid employee account creation.
 
     @Test
     public void testValidEmployeeCreation() {
-
         String result = controller.createEmployee(
                 "Mustafa",
                 "mustafa@example.com",
@@ -162,14 +148,9 @@ public class MainControllerBusinessTests {
         Account account = captor.getValue();
 
         assertEquals("Mustafa", account.getName());
-
-        assertEquals("mustafa@example.com",
-                account.getUsername());
-
+        assertEquals("mustafa@example.com", account.getUsername());
         assertEquals(Account.EMPLOYEE, account.getRole());
-
-        assertEquals("encoded-password",
-                account.getPasswordHash());
+        assertEquals("encoded-password", account.getPasswordHash());
 
         assertTrue(redirectAttributes.getFlashAttributes()
                 .containsKey("success"));
@@ -179,7 +160,6 @@ public class MainControllerBusinessTests {
 
     @Test
     public void testValidCookiePriceUpdate() {
-
         when(productCatalog.updatePrice(
                 "cookie1", new BigDecimal("3.50")))
                 .thenReturn(true);
@@ -189,13 +169,11 @@ public class MainControllerBusinessTests {
                 "3.50",
                 redirectAttributes);
 
-        assertEquals(
-                "redirect:/admin#cookie-prices", result);
+        assertEquals("redirect:/admin#cookie-prices", result);
 
         assertEquals(
                 "Cookie price updated.",
-                redirectAttributes.getFlashAttributes()
-                        .get("priceSuccess"));
+                redirectAttributes.getFlashAttributes().get("priceSuccess"));
 
         verify(productCatalog).updatePrice(
                 "cookie1", new BigDecimal("3.50"));
@@ -205,14 +183,12 @@ public class MainControllerBusinessTests {
 
     @Test
     public void testInvalidCookiePrice() {
-
         String result = controller.savePrice(
                 "cookie1",
                 "-5.00",
                 redirectAttributes);
 
-        assertEquals(
-                "redirect:/admin#cookie-prices", result);
+        assertEquals("redirect:/admin#cookie-prices", result);
 
         assertTrue(redirectAttributes.getFlashAttributes()
                 .containsKey("priceError"));
@@ -225,7 +201,6 @@ public class MainControllerBusinessTests {
 
     @Test
     public void testValidContactMessage() {
-
         String result = controller.sendContactMessage(
                 "Bhagya",
                 "bhagya@example.com",
@@ -238,21 +213,14 @@ public class MainControllerBusinessTests {
         ArgumentCaptor<ContactMessage> captor =
                 ArgumentCaptor.forClass(ContactMessage.class);
 
-        verify(contactMessageRepository)
-                .save(captor.capture());
+        verify(contactMessageRepository).save(captor.capture());
 
         ContactMessage message = captor.getValue();
 
         assertEquals("Bhagya", message.getName());
-
-        assertEquals("bhagya@example.com",
-                message.getEmail());
-
+        assertEquals("bhagya@example.com", message.getEmail());
         assertEquals("1234567890", message.getPhone());
-
-        assertEquals(
-                "I would like to order cookies.",
-                message.getMessage());
+        assertEquals("I would like to order cookies.", message.getMessage());
 
         assertTrue(redirectAttributes.getFlashAttributes()
                 .containsKey("success"));
@@ -262,7 +230,6 @@ public class MainControllerBusinessTests {
 
     @Test
     public void testEmptyContactMessage() {
-
         String result = controller.sendContactMessage(
                 "Bhagya",
                 "bhagya@example.com",
@@ -274,8 +241,7 @@ public class MainControllerBusinessTests {
 
         assertEquals(
                 "Please enter your name and message.",
-                redirectAttributes.getFlashAttributes()
-                        .get("error"));
+                redirectAttributes.getFlashAttributes().get("error"));
 
         verify(contactMessageRepository, never())
                 .save(any(ContactMessage.class));
